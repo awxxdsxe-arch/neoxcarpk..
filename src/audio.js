@@ -170,8 +170,15 @@ export class AudioDirector{
   }
   start(){
     if(this.ac){
-      if(this.ac.state!=='running'&&!this.asleep)this.ac.resume().catch(()=>{})
-      this.musicPlay()
+      if(this.ac.state!=='running'&&!this.asleep){
+        this.ac.resume().then(()=>{
+          this.syncMotor()
+          this.musicPlay()
+        }).catch(()=>{})
+      }else{
+        this.syncMotor()
+        this.musicPlay()
+      }
       return
     }
     const Context=window.AudioContext||window.webkitAudioContext
