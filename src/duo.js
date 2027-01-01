@@ -196,6 +196,9 @@ export class Duo{
     if(prev)s.pair.resume(prev)
     if(!a.menu.page)a.clearInput()
     a.restart(station,'pair')
+    // Reuse the single-player audio graph when a private drive begins.
+    // The lobby gesture normally unlocks it; start() also resumes an existing context.
+    a.audio.start()
     s.l=l.host?-1.68:1.68
     if(prev&&prev.d<LENGTH-8)s.l=clamp(prev.l,-2.85,2.85)
     this.locked=true
