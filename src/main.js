@@ -46,6 +46,9 @@ function settings(){
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
+  // Handheld GPUs need the Low render profile before the first frame.
+  // Keep desktop quality untouched; mobile can then raise it manually in Settings.
+  if(matchMedia('(pointer:coarse)').matches)p.quality=1
   return p
 }
 function fatal(e){
