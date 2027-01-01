@@ -1,4 +1,4 @@
-import {PrivateLink,arrival,normalizeCode,roomText,validTicket} from './private-link.js'
+import {PrivateLink,arrival,normalizeCode,roomText,validTicket,newTicket} from './private-link.js'
 import {RoadPair,readFrame} from './road-pair.js'
 import {scanCode} from './invite-qr.js'
 import {sections,stageAt,STAGE,LENGTH,clamp} from './route.js'
@@ -45,10 +45,10 @@ export class Duo{
       this.inbound=true
     }
     const saved=remember('sessionStorage',hostStore)||remember('localStorage',hostStore)
-    this.host=entry.host||(validTicket(saved)?saved:'')
-    if(entry.host)remember('sessionStorage',hostStore,this.host)
+    this.host=entry.host||(validTicket(saved)?saved:newTicket())
+    if(entry.host||!validTicket(saved))remember('sessionStorage',hostStore,this.host)
     this.code=entry.code
-    this.joinForm=!!entry.code||!this.host
+    this.joinForm=!!entry.code
     this.saved=!!this.host&&this.host===remember('localStorage',hostStore)
     try{
       const data=JSON.parse(remember('sessionStorage',roomStore))
