@@ -75,15 +75,16 @@ export class Duo{
     if(!ok)return false
     const packet=readFrame(data)
     for(const [id,message] of packet?.chat||[]){
-      if(id<=this.chatLast)continue
-      this.chatLast=id
+      if(this.chatSeen.has(id))continue
+      this.chatSeen.add(id)
+      if(this.chatSeen.size>120)this.chatSeen.delete(this.chatSeen.values().next().value)
       this.showChatMessage('Other driver',message)
     }
     return true
   }
   installChat(){
     this.removeChat()
-    this.chatQueue=[];this.chatSeq=0;this.chatLast=0
+    this.chatQueue=[];this.chatSeq=0;this.chatSeen=new Set()
     const root=document.createElement('div')
     root.id='neox-drive-chat'
     root.innerHTML='<button type="button" class="ndc-toggle" aria-expanded="false">Chat</button><section class="ndc-panel" hidden><header><strong>DRIVE CHAT</strong><button type="button" class="ndc-close" aria-label="Close chat">×</button></header><div class="ndc-log" role="log" aria-live="polite"></div><form><input maxlength="120" autocomplete="off" placeholder="Message..." aria-label="Chat message"><button type="submit">Send</button></form></section>'
