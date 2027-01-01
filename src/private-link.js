@@ -50,6 +50,8 @@ function gathered(pc){
   })
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const driveUrl=(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/drive'
+const driveApiKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||''
 
 // One unreliable, unordered data channel for fresh positions. Snapshots carry
 // unacknowledged contact impulses until the other car has applied them once.
@@ -176,9 +178,9 @@ export class PrivateLink{
     const t=performance.now()
     let response,result
     try{
-      response=await fetch('/api/drive',{
+      response=await fetch(driveUrl,{
         method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
-        signal:controller.signal,headers:{'Content-Type':'application/json'},
+        signal:controller.signal,headers:{'Content-Type':'application/json','apikey':driveApiKey},
         body:JSON.stringify({op,room:this.room,key:this.key,seat:this.seat,motion:2,...payload}),...options
       })
       result=await response.json()
