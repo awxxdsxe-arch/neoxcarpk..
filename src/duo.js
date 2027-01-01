@@ -35,6 +35,7 @@ export class Duo{
     this.code=''
     this.host=''
     this.link=null
+    this.removeChat()
     this.busy=false
     this.locked=false
     this.phase=''
@@ -64,6 +65,60 @@ export class Duo{
   }
   get active(){return !!this.app.state.pair}
   get setup(){return this.link?.setup}
+  packFrame(clock){
+    const raw=this.app.state.pair?.frame(this.app.state,this.app.prefs,clock,!!this.app.menu.page||document.hidden)
+    if(!raw||!this.chatQueue?.length)return raw
+    try{const packet=JSON.parse(raw);packet.push(this.chatQueue.slice(-3));return JSON.stringify(packet)}catch{return raw}
+  }
+  receiveFrame(data,clock){
+    const ok=this.app.state.pair?.receive(data,clock)
+    if(!ok)return false
+    const packet=readFrame(data)
+    for(const [id,message] of packet?.chat||[]){
+      if(id<=this.chatLast)continue
+      this.chatLast=id
+      this.showChatMessage('Other driver',message)
+    }
+    return true
+  }
+  installChat(){
+    this.removeChat()
+    this.chatQueue=[];this.chatSeq=0;this.chatLast=0
+    const root=document.createElement('div')
+    root.id='neox-drive-chat'
+    root.innerHTML='<button type="button" class="ndc-toggle" aria-expanded="false">Chat</button><section class="ndc-panel" hidden><header><strong>DRIVE CHAT</strong><button type="button" class="ndc-close" aria-label="Close chat">×</button></header><div class="ndc-log" role="log" aria-live="polite"></div><form><input maxlength="120" autocomplete="off" placeholder="Message..." aria-label="Chat message"><button type="submit">Send</button></form></section>'
+    const style=document.createElement('style')
+    style.textContent='#neox-drive-chat{position:fixed;z-index:30;top:68px;right:20px;font:13px/1.4 system-ui,sans-serif;color:#f5f5f2}#neox-drive-chat button{cursor:pointer;color:inherit;border:1px solid #ffffff48;background:#101820eF;padding:9px 14px;border-radius:5px}#neox-drive-chat .ndc-toggle{font-weight:700;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 5px 22px #0008}#neox-drive-chat .ndc-panel{width:min(330px,calc(100vw - 28px));height:330px;margin-top:8px;background:#0c141beF;border:1px solid #ffffff38;border-radius:8px;box-shadow:0 12px 36px #000a;display:flex;flex-direction:column;overflow:hidden}#neox-drive-chat .ndc-panel[hidden]{display:none}#neox-drive-chat header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #ffffff24;letter-spacing:.12em}#neox-drive-chat .ndc-close{font-size:20px;padding:2px 9px}#neox-drive-chat .ndc-log{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px}#neox-drive-chat .ndc-message{overflow-wrap:anywhere;background:#ffffff12;padding:7px 9px;border-radius:5px}#neox-drive-chat .ndc-message b{display:block;color:#ffc76a;font-size:10px;letter-spacing:.1em;margin-bottom:2px}#neox-drive-chat form{display:flex;gap:6px;padding:9px;border-top:1px solid #ffffff24}#neox-drive-chat input{min-width:0;flex:1;background:#ffffff12;color:white;border:1px solid #ffffff38;border-radius:5px;padding:9px;font:inherit}#neox-drive-chat form button{background:#e7ad4c;color:#141414;font-weight:700}@media(max-width:600px){#neox-drive-chat{top:62px;right:12px}}'
+    document.head.append(style)
+    document.body.append(root)
+    this.chatRoot=root;this.chatStyle=style
+    const toggle=root.querySelector('.ndc-toggle'),panel=root.querySelector('.ndc-panel'),input=root.querySelector('input')
+    toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)input.focus()})
+    root.querySelector('.ndc-close').addEventListener('click',()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false')})
+    root.querySelector('form').addEventListener('submit',event=>{
+      event.preventDefault()
+      const message=input.value.trim().slice(0,120)
+      if(!message)return
+      const id=++this.chatSeq
+      this.chatQueue.push([id,message])
+      if(this.chatQueue.length>3)this.chatQueue.shift()
+      this.showChatMessage('You',message)
+      input.value=''
+    })
+  }
+  showChatMessage(sender,message){
+    const log=this.chatRoot?.querySelector('.ndc-log')
+    if(!log)return
+    const item=document.createElement('div'),name=document.createElement('b'),body=document.createElement('span')
+    item.className='ndc-message';name.textContent=sender;body.textContent=message
+    item.append(name,body);log.append(item)
+    while(log.children.length>40)log.firstElementChild.remove()
+    log.scrollTop=log.scrollHeight
+  }
+  removeChat(){
+    this.chatRoot?.remove();this.chatStyle?.remove()
+    this.chatRoot=null;this.chatStyle=null
+  }
   get invitation(){return location.origin+location.pathname+'#join='+this.link.code}
   get waiting(){return !!this.link&&!this.link.start}
   get startDelay(){return this.link?.start?this.link.start-this.link.clock:0}
@@ -100,8 +155,8 @@ export class Duo{
     const app=this.app,p=app.prefs
     const identity=op==='resume'?this.resume:join?{code:this.code,seat:1}:{}
     const l=this.link=new PrivateLink(identity,{
-      frame:clock=>app.state.pair?.frame(app.state,p,clock,!!app.menu.page||document.hidden),
-      receive:(data,clock)=>app.state.pair?.receive(data,clock),
+      frame:clock=>this.packFrame(clock),
+      receive:(data,clock)=>this.receiveFrame(data,clock),
       changed:()=>this.refresh(),
       start:row=>this.enter(row),
       end:error=>this.ended(error)
@@ -143,6 +198,7 @@ export class Duo{
     s.l=l.host?-1.68:1.68
     if(prev&&prev.d<LENGTH-8)s.l=clamp(prev.l,-2.85,2.85)
     this.locked=true
+    this.installChat()
     this.code=''
     this.notice=''
     this.tickGate()
