@@ -58,15 +58,18 @@ export function readFrame(data){
   if(typeof data!=='string'||data.length>1800)return null
   let row
   try{row=JSON.parse(data)}catch{return null}
-  if(!Array.isArray(row)||row.length<26||row.length>27||!row.slice(0,25).every(Number.isFinite))return null
+  if(!Array.isArray(row)||row.length<26||row.length>28||!row.slice(0,25).every(Number.isFinite))return null
   const [version,stamp,id,tint,a,b,c,d,l,speed,sideVel,yaw,rot,steer,pitch,roll,heave,brake,frontWheel,rearWheel,flags,life,ack,tyres,damage,hits]=row
-  if(!(version===1&&row.length===26||version===2&&row.length===27)||!whole(stamp,9e15)||!whole(id,2)||!whole(tint,7)||!whole(flags,31)||
+  if(!(version===1&&(row.length===26||row.length===27)||version===2&&(row.length===27||row.length===28))||!whole(stamp,9e15)||!whole(id,2)||!whole(tint,7)||!whole(flags,31)||
     !valid(d,0,LENGTH)||abs(l)>6||abs(speed)>140||abs(sideVel)>120||abs(yaw)>3.143||abs(rot)>5||
     abs(steer)>1.4||abs(pitch)>1||abs(roll)>1||abs(heave)>1||!valid(brake,0,1)||
     abs(frontWheel)>3.143||abs(rearWheel)>3.143||!whole(life,1e9)||!whole(ack,1e9)||
     !whole(tyres,15)||!valid(damage,0,1)||!Array.isArray(hits)||hits.length>5||!hits.every(reaction))return null
   const running=version===2?parseRunning(row[26],tyres):null
   if(version===2&&!running)return null
+  const chatIndex=version===1?26:27
+  const chat=row.length>chatIndex?row[chatIndex]:[]
+  if(!Array.isArray(chat)||chat.length>3||!chat.every(m=>Array.isArray(m)&&m.length===2&&whole(m[0],1e9)&&m[0]>0&&typeof m[1]==='string'&&m[1].length>0&&m[1].length<=120))return null
   let scar
   if(hits[0]?.[0]===0){
     scar=railStrike(hits.shift())
@@ -74,7 +77,7 @@ export function readFrame(data){
   }
   if(hits.some(h=>!h[0]))return null
   return {stamp,id,tint,scar,running,design:designFor([a,b,c]),d,l,speed,sideVel,yaw,rot,steer,pitch,roll,heave,brake,
-    frontWheel,rearWheel,paused:!!(flags&1),wrecked:!!(flags&2),finished:!!(flags&4),reverseLight:flags&8?1:0,
+    chat,frontWheel,rearWheel,paused:!!(flags&1),wrecked:!!(flags&2),finished:!!(flags&4),reverseLight:flags&8?1:0,
     recovering:!!(flags&16),life,ack,tyres,damage,hits}
 }
 
