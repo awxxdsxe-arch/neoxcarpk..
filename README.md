@@ -1,6 +1,6 @@
 # NEOX CAR PK
 
-NEOX CAR game project, based on the original NEOX CAR source. Includes the original game runtime, vehicle and world-rendering code, and a top-level Multiplayer shortcut.
+NEOX CAR game project imported from the original `awxxdsxe-arch/neox-car` source. It includes the original driving runtime, vehicle models, environment models, textures, sound and photo assets, plus a Multiplayer shortcut at the top of the game.
 
 ## Run locally
 
@@ -13,8 +13,14 @@ Build for Vercel with `npm run build`; output is `dist/`.
 
 ## Multiplayer
 
-Use the Multiplayer button at the top of the game to open the online NEOX CAR edition, where the existing private-drive invitation flow is available. In that online edition, press Esc → Private drive to create an invitation or join with a code.
+Press **Multiplayer** at the top of the game to open the in-game lobby. A host can create a private drive and share its 12-character invitation code; the second player enters that code and the host admits them. The game uses a short-lived private room, a one-time PIN, and peer-to-peer car-state exchange. No account or chat is needed.
+
+The Vercel API route proxies to the `drive` Supabase Edge Function. Its database schema and function source are included under `supabase/`.
+
+## Original assets
+
+The original runtime files and the main player car model are in this repository. Remaining large original model and texture files are served through the Vercel asset rewrites from the original NEOX CAR asset deployment.
 
 ## Source and licenses
 
-Game source and MIT license are carried over from `awxxdsxe-arch/neox-car`. Three.js and QR-code dependencies retain their license notices.
+The game source and its MIT license are carried over from `awxxdsxe-arch/neox-car`. Third-party dependencies retain their respective license notices.
