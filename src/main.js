@@ -72,6 +72,7 @@ export class Strada {
     this.input=new Input(this)
     this.menu=new Menu(this)
     this.duo=new Duo(this,staging)
+    addEventListener('neox-multiplayer',()=>{if(this.ready)this.menu.show('lobby');else this.openMultiplayer=true})
     this.hideHud=false
     this.record=false
     this.fps=0
@@ -112,6 +113,7 @@ export class Strada {
     }
     this.ready=true
     this.duo.ready()
+    if(this.openMultiplayer){this.openMultiplayer=false;this.menu.show('lobby')}
     if(staging||import.meta.env.DEV||params.has('diagnostics')){
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()
