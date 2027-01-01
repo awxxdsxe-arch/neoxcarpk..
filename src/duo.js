@@ -83,6 +83,7 @@ export class Duo{
     return true
   }
   installChat(){
+    if(this.chatRoot)return
     this.removeChat()
     this.chatQueue=[];this.chatSeq=0;this.chatSeen=new Set()
     const root=document.createElement('div')
@@ -166,6 +167,9 @@ export class Duo{
     try{
       await l.begin(op,op==='create'?{host:this.host,replace,setup:{sector:this.sector,weather:p.weather,sky:p.sky,car:p.car}}:{})
       if(this.link!==l)return
+      // Show the chat control to either participant as soon as their lobby
+      // connection is established; enter() also keeps it available in-race.
+      this.installChat()
       this.replace=false
       this.resume=l.identity
       remember('sessionStorage',roomStore,JSON.stringify(this.resume))
